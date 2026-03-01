@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- SEO defaults -->
+    <meta name="robots" content="index,follow">
+    <meta name="description" content="A simple blog management system built with HTML, CSS and JavaScript. Create, edit and share your posts.">
+    <link rel="canonical" href="index.html">
+    <title>Blog Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>BlogHub</h1>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link active">Home</a></li>
+                    <li><a href="#" id="savedBlogsLink" class="nav-link">Saved Blogs</a></li>
+                    <li id="draftsLink" style="display:none;"><a href="#" class="nav-link">Drafts</a></li>
+                    <li id="scheduledLink" style="display:none;"><a href="#" class="nav-link">Scheduled</a></li>
+                    <li id="adminLink" style="display:none;"><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+                </ul>
+            </div>
+            <div class="nav-right">
+                <button id="themeToggle" class="theme-toggle" title="Toggle dark mode">◐</button>
+                <span id="userInfo" class="user-info"></span>
+                <button id="logoutBtn" class="btn btn-danger">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Sidebar Filters -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3>🔍 Search</h3>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Search blogs..."
+                >
+            </div>
+
+            <div class="sidebar-section">
+                <h3>🏷️ Categories</h3>
+                <div id="categoryFilter" class="category-filter">
+                    <label class="filter-option">
+                        <input type="checkbox" value="all" checked>
+                        <span>All Categories</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>↑↓ Sort By</h3>
+                <select id="sortBy" class="sort-select">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="mostliked">Most Liked</option>
+                    <option value="alphabetical">A-Z</option>
+                </select>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Add Blog Button -->
+            <div class="action-bar">
+                <button id="createBlogBtn" class="btn btn-success">+ Create Blog</button>
+            </div>
+
+            <!-- Blog Cards Grid -->
+            <div id="blogsContainer" class="blogs-grid">
+                <!-- Blogs will be loaded here -->
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <button id="prevBtn" class="btn btn-secondary">← Previous</button>
+                <div id="pageNumbers" class="page-numbers"></div>
+                <button id="nextBtn" class="btn btn-secondary">Next →</button>
+            </div>
+
+            <!-- No blogs message -->
+            <div id="noBlogsMessage" class="no-content">
+                <p>No blogs found. Start creating your first blog!</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Create/Edit Blog -->
+    <div id="blogModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">Create New Blog</h2>
+            
+            <form id="blogForm" class="blog-form">
+                <div class="form-group">
+                    <label for="blogTitle">Blog Title</label>
+                    <input 
+                        type="text" 
+                        id="blogTitle" 
+                        placeholder="Enter blog title"
+                        required
+                    >
+                    <span class="error-message" id="titleError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="blogCategory">Category</label>
+                    <input 
+                        type="text" 
+                        id="blogCategory" 
+                        placeholder="Enter category (e.g., Technology, Lifestyle)"
+                        required
+                    >
+                    <span class="error-message" id="categoryError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="blogImage">Featured Blog Image</label>
+                    <input 
+                        type="file" 
+                        id="blogImage"
+                        accept="image/*"
+                        required
+                    >
+                    <small style="color: var(--text-light);">Upload a cover image for your blog (recommended: 800x400px)</small>
+                    <div id="imagePreview" style="margin-top: 1rem;"></div>
+                    <span class="error-message" id="imageError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Gallery Images</label>
+                    <input 
+                        type="file" 
+                        id="galleryImages" 
+                        accept="image/*"
+                        multiple
+                    >
+                    <small style="color: var(--text-light);">Upload multiple images for your blog. You can resize, crop, or delete them.</small>
+                    <div id="imageGallery" class="image-gallery"></div>
+                </div>
+
+                <!-- Image Editor Modal -->
+                <div id="imageEditorModal" class="modal">
+                    <div class="modal-content" style="max-width: 700px;">
+                        <span class="close" id="closeImageEditor">&times;</span>
+                        <h3>Edit Image</h3>
+                        
+                        <div class="editor-container">
+                            <div class="canvas-wrapper">
+                                <canvas id="imageCanvas" style="border: 2px solid var(--border-color); border-radius: 0.5rem; max-width: 100%;"></canvas>
+                            </div>
+
+                            <div class="editor-controls">
+                                <div class="control-group">
+                                    <label for="resizeWidth">Width (px)</label>
+                                    <input type="number" id="resizeWidth" min="50" max="2000" value="500">
+                                </div>
+
+                                <div class="control-group">
+                                    <label for="resizeHeight">Height (px)</label>
+                                    <input type="number" id="resizeHeight" min="50" max="2000" value="500">
+                                </div>
+
+                                <button class="btn btn-secondary" id="applyResizeBtn">Resize</button>
+                                <button class="btn btn-secondary" id="cropBtn">Crop</button>
+                                <button class="btn btn-primary" id="saveEditBtn">Save</button>
+                                <button class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="blogContent">Content</label>
+                    
+                    <!-- Rich Text Editor Toolbar -->
+                    <div class="editor-toolbar">
+                        <!-- Text Formatting -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="boldBtn" title="Bold (Ctrl+B)">
+                                <strong>B</strong>
+                            </button>
+                            <button type="button" class="toolbar-btn" id="italicBtn" title="Italic (Ctrl+I)">
+                                <em>I</em>
+                            </button>
+                            <button type="button" class="toolbar-btn" id="underlineBtn" title="Underline (Ctrl+U)">
+                                <u>U</u>
+                            </button>
+                            <button type="button" class="toolbar-btn" id="strikeBtn" title="Strikethrough">
+                                <s>S</s>
+                            </button>
+                        </div>
+
+                        <!-- Font Family -->
+                        <div class="toolbar-group">
+                            <select id="fontFamilySelect" class="toolbar-select" title="Font Family">
+                                <option value="">Font Family</option>
+                                <option value="Arial, sans-serif;">Arial</option>
+                                <option value="'Times New Roman', serif;">Times New Roman</option>
+                                <option value="Georgia, serif;">Georgia</option>
+                                <option value="'Courier New', monospace;">Courier New</option>
+                                <option value="Verdana, sans-serif;">Verdana</option>
+                                <option value="'Comic Sans MS', sans-serif;">Comic Sans</option>
+                                <option value="'Trebuchet MS', sans-serif;">Trebuchet MS</option>
+                            </select>
+                        </div>
+
+                        <!-- Font Size -->
+                        <div class="toolbar-group">
+                            <select id="fontSizeSelect" class="toolbar-select" title="Font Size">
+                                <option value="">Size</option>
+                                <option value="12px">12px</option>
+                                <option value="14px">14px</option>
+                                <option value="16px" selected>16px</option>
+                                <option value="18px">18px</option>
+                                <option value="20px">20px</option>
+                                <option value="24px">24px</option>
+                                <option value="28px">28px</option>
+                                <option value="32px">32px</option>
+                            </select>
+                        </div>
+
+                        <!-- Font Color -->
+                        <div class="toolbar-group">
+                            <input 
+                                type="color" 
+                                id="fontColorInput" 
+                                class="toolbar-color-picker" 
+                                title="Font Color"
+                                value="#000000"
+                            >
+                            <button type="button" class="toolbar-btn" id="fontColorBtn" title="Apply Font Color">
+                                A
+                            </button>
+                        </div>
+
+                        <!-- Highlight Color -->
+                        <div class="toolbar-group">
+                            <input 
+                                type="color" 
+                                id="highlightColorInput" 
+                                class="toolbar-color-picker" 
+                                title="Highlight Color"
+                                value="#FFFF00"
+                            >
+                            <button type="button" class="toolbar-btn" id="highlightBtn" title="Highlight Text">
+                                🖍️
+                            </button>
+                        </div>
+
+                        <!-- Headings and Blocks -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="h1Btn" title="Heading 1">H1</button>
+                            <button type="button" class="toolbar-btn" id="h2Btn" title="Heading 2">H2</button>
+                            <button type="button" class="toolbar-btn" id="h3Btn" title="Heading 3">H3</button>
+                            <button type="button" class="toolbar-btn" id="h4Btn" title="Heading 4">H4</button>
+                            <button type="button" class="toolbar-btn" id="h5Btn" title="Heading 5">H5</button>
+                            <button type="button" class="toolbar-btn" id="h6Btn" title="Heading 6">H6</button>
+                            <button type="button" class="toolbar-btn" id="paraBtn" title="Paragraph">¶</button>
+                        </div>
+
+                        <!-- Lists -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="ulBtn" title="Unordered List">
+                                • List
+                            </button>
+                            <button type="button" class="toolbar-btn" id="olBtn" title="Ordered List">
+                                1. List
+                            </button>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="tableBtn" title="Insert Table">
+                                ◾ Table
+                            </button>
+                        </div>
+
+                        <!-- Alignment -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="alignLeftBtn" title="Align Left">
+                                ⬅️
+                            </button>
+                            <button type="button" class="toolbar-btn" id="alignCenterBtn" title="Align Center">
+                                ⬆️⬇️
+                            </button>
+                            <button type="button" class="toolbar-btn" id="alignRightBtn" title="Align Right">
+                                ➡️
+                            </button>
+                            <button type="button" class="toolbar-btn" id="justifyBtn" title="Justify">
+                                📄
+                            </button>
+                        </div>
+
+                        <!-- Clear Formatting -->
+                        <div class="toolbar-group">
+                            <button type="button" class="toolbar-btn" id="clearFormatBtn" title="Clear Formatting">
+                                🧹
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Content Editor -->
+                    <div 
+                        id="blogContent" 
+                        class="rich-editor"
+                        contenteditable="true"
+                        data-placeholder="Write your blog content here..."
+                        required
+                    ></div>
+                    <span class="error-message" id="contentError"></span>
+                </div>
+
+                <!-- Advertisement Section -->
+                <div class="form-group">
+                    <label>📢 Advertisement Section</label>
+                    <div class="ad-section">
+                        <div class="ad-option">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableAd" class="checkbox-input">
+                                <span>Enable Advertisement</span>
+                            </label>
+                        </div>
+                        
+                        <div id="adSettings" style="display: none;">
+                            <div class="form-group">
+                                <label for="adCode">Advertisement Code</label>
+                                <textarea 
+                                    id="adCode" 
+                                    rows="6"
+                                    placeholder="Paste your ad code here (HTML, Google AdSense, etc.)..."
+                                ></textarea>
+                                <small style="color: var(--text-light);">Paste HTML/script code for your advertisement</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="metaDescription">Meta Description (SEO)</label>
+                    <textarea 
+                        id="metaDescription" 
+                        rows="2"
+                        placeholder="Brief description for search engines (max 160 chars)..."
+                        maxlength="160"
+                    ></textarea>
+                    <small style="color: var(--text-light);"><span id="metaCount">0</span>/160 characters</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="focusKeyword">Focus Keyword</label>
+                    <input 
+                        type="text" 
+                        id="focusKeyword" 
+                        placeholder="Main keyword for SEO (e.g., 'WordPress tutorials')"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="blogTags">Tags (comma-separated)</label>
+                    <input 
+                        type="text" 
+                        id="blogTags" 
+                        placeholder="e.g., tutorial, beginner, web-development"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="publishDate">Date Published</label>
+                    <input 
+                        type="date" 
+                        id="publishDate"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <input type="checkbox" id="enableVideo" style="width: auto; margin: 0;">
+                        <label for="enableVideo" style="margin: 0;">Add Video URLs (optional)</label>
+                    </div>
+                    <div id="videoSection" style="display: none;">
+                        <input 
+                            type="text" 
+                            id="videoUrls" 
+                            placeholder="e.g., https://youtube.com/video1, https://youtube.com/video2"
+                        >
+                        <small style="color: var(--text-light); display: block; margin-top: 0.25rem;">Paste YouTube or Vimeo links separated by commas</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="blogStatus">Post Status</label>
+                    <select id="blogStatus" class="sort-select">
+                        <option value="published">Publish Immediately</option>
+                        <option value="scheduled">Schedule for Later</option>
+                        <option value="draft">Save as Draft</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="scheduleGroup" style="display: none;">
+                    <label for="scheduleDateTime">Schedule Publish Time</label>
+                    <input 
+                        type="datetime-local" 
+                        id="scheduleDateTime"
+                    >
+                    <small style="color: var(--text-light);">Choose when to automatically publish this post</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="blogFormSubmitBtn">Publish Now</button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                </div>
+                <span class="error-message" id="formError"></span>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Delete Confirmation -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content narrow">
+            <h2>Delete Blog</h2>
+            <p>Are you sure you want to delete this blog? This action cannot be undone.</p>
+            <div class="form-actions">
+                <button id="confirmDelete" class="btn btn-danger">Delete</button>
+                <button id="cancelDelete" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Saved Blogs View -->
+    <div id="savedBlogsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeSavedModal">&times;</span>
+            <h2>Saved Blogs</h2>
+            <div id="savedBlogsContainer" class="blogs-grid">
+                <!-- Saved blogs will be displayed here -->
+            </div>
+            <div id="noSavedMessage" class="no-content">
+                <p>No saved blogs yet. Bookmark your favorite blogs!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Draft Blogs -->
+    <div id="draftsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeDraftsModal">&times;</span>
+            <h2>My Drafts</h2>
+            <div id="draftsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                <!-- Draft blogs will be displayed here -->
+            </div>
+            <div id="noDraftsMessage" class="no-content">
+                <p>No drafts yet. Start writing!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Scheduled Posts -->
+    <div id="scheduledModal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeScheduledModal">&times;</span>
+            <h2>Scheduled Posts</h2>
+            <div id="scheduledContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                <!-- Scheduled blogs will be displayed here -->
+            </div>
+            <div id="noScheduledMessage" class="no-content">
+                <p>No scheduled posts. Schedule a post to see it here!</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script type="module" src="js/storage.js"></script>
+    <script type="module" src="js/utils.js"></script>
+    <script type="module" src="js/crud.js"></script>
+    <script type="module" src="js/blog.js"></script>
+    <script type="module" src="js/auth.js"></script>
+    <script src="js/interactions.js"></script>
+</body>
+</html>
